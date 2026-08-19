@@ -240,9 +240,14 @@ def cmd_demo(conn: sqlite3.Connection, args: argparse.Namespace) -> int:
             # one runs slightly early with a tight window, the other is unbiased but
             # noisier with a wider window. The accuracy view should surface exactly
             # that difference rather than just declaring one "better".
+            if not spec.predictable:
+                continue
             for source, bias, noise, window in (
-                ("nps", -4.0, 0.35, 0.14),
-                ("geysertimes", 0.0, 0.55, 0.22),
+                # Tight windows on purpose: a window generous enough that every
+                # prediction lands inside it makes the hit-rate column a constant
+                # 100% and demonstrates nothing.
+                ("nps", -4.0, 0.35, 0.055),
+                ("geysertimes", 0.0, 0.55, 0.075),
             ):
                 predicted = t + int((rng.gauss(bias, mean * noise / 10)) * 60)
                 db.upsert_prediction(conn, {

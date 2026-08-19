@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% block title %}Accuracy — Geyser predictions{% endblock %}
+
+{% block content %}
+<h1>Prediction accuracy</h1>
+<p class="lede">
+  Every stored prediction matched against the eruption that followed it.
+  Positive bias means a source predicts <em>early</em> — the eruption arrives after
+  its forecast.
+</p>
+
+<div class="banner banner-info" role="status">
+  <strong>{{ n_scored }} predictions scored, {{ n_excluded }} excluded.</strong>
+  Excluded predictions are those whose target eruption fell inside an observation
+  gap; scoring against the next logged eruption there would measure how long the
+  observers were away, not forecast skill.
+  {% for reason, count in excluded.items() %}
+    <br><span class="muted">{{ reason.replace('_', ' ') }}: {{ count }}</span>
+  {% endfor %}
+</div>
+
+<section class="panel">
+  <h2>By source</h2>
+  <table class="data">
+    <thead><tr><th>Source</th><th>Scored</th><th>MAE</th><th>Median</th>
+      <th>90th pct</th><th>Bias</th><th>Hit rate</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><span class="swatch swatch-{{ slot_for(r.source) }}"></span>{{ label_for(r.source) }}</td>
+        <td>{{ r.n_scored }}</td>
+        <td>{{ r.mae_minutes | humanise }}</td>
+        <td>{{ r.median_ae_minutes | humanise }}</td>
+        <td>{{ r.p90_ae_minutes | humanise }}</td>
+        <td>{{ '%+.1f' % r.bias_minutes }} min <span class="muted">({{ r.leans }})</span></td>
+        <td>{% if r.hit_rate is not none %}{{ '%.0f%%' % (r.hit_rate * 100) }}{% else %}--{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+
+<section class="panel">
+  <h2>Error distribution</h2>
+  <p class="caption">Two sources can share an average error while one runs
+    consistently early and the other is merely noisy. The shape distinguishes them.</p>
+  <ul class="legend">
+    {% for name, slot in series %}
+      <li><span class="swatch swatch-{{ slot }}"></span>{{ name }}</li>
+    {% endfor %}
+  </ul>
+  {{ distribution_svg | safe }}
+</section>
+
+<section class="panel">
+  <h2>Mean absolute error by geyser</h2>
+  <p class="caption">A source can be excellent on a frequent, heavily observed geyser
+    and poor on a rare one; the aggregate hides that.</p>
+  <ul class="legend">
+    {% for name, slot in series %}
+      <li><span class="swatch swatch-{{ slot }}"></span>{{ name }}</li>
+    {% endfor %}
+  </ul>
+  {{ mae_svg | safe }}
+</section>
+{% endblock %}

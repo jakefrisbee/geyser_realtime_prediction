@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Now — Geyser predictions{% endblock %}
+
+{% block content %}
+<h1>Next eruptions</h1>
+<p class="lede">
+  Soonest first. Each window is conditioned on how long it has already been, so it
+  narrows as time passes rather than staying fixed.
+</p>
+
+<div class="cards">
+{% for card in cards %}
+  {% set v = card.view %}
+  {% set p = v.prediction %}
+  <article class="card conf-{{ p.confidence }}">
+    <header>
+      <h2><a href="/geyser/{{ v.spec.slug }}">{{ v.spec.name }}</a></h2>
+      <span class="chip chip-{{ p.confidence }}">
+        {% if p.confidence == 'fitted' %}&#10003; fitted
+        {% elif p.confidence == 'seed' %}&#9888; 2014 constant
+        {% elif p.confidence == 'overdue' %}&#9888; overdue
+        {% else %}&#8709; no prediction{% endif %}
+      </span>
+    </header>
+
+    {% if p.point_utc %}
+      <p class="eta" data-countdown-to="{{ p.point_utc }}">
+        <span class="eta-value">--</span>
+      </p>
+      <p class="window-text">
+        {{ p.window_lo_utc | park_time }}–{{ p.window_hi_utc | park_time }}
+        <span class="muted">({{ p.window_minutes | humanise }} wide)</span>
+      </p>
+      {{ card.bar | safe }}
+    {% else %}
+      <p class="eta eta-none">No prediction</p>
+    {% endif %}
+
+    <dl class="facts">
+      <div><dt>Last eruption</dt><dd>{{ v.last_eruption_utc | park_time }}</dd></div>
+      <div><dt>Elapsed</dt><dd>{{ p.elapsed_minutes | humanise }}</dd></div>
+      <div><dt>Clean intervals</dt><dd>{{ v.counts.clean }}</dd></div>
+      <div><dt>Censored</dt><dd>{{ v.counts.censored }}</dd></div>
+    </dl>
+    <p class="basis">{{ p.basis }}</p>
+  </article>
+{% endfor %}
+</div>
+{% endblock %}

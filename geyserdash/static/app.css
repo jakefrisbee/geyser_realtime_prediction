@@ -1,0 +1,213 @@
+/* Palette values come from the validated reference instance; the two categorical
+   slots (blue, orange) passed all six checks in both light and dark modes. Colours
+   are declared once as tokens and referenced by role everywhere else. */
+
+:root {
+  color-scheme: light;
+  --surface-1: #fcfcfb;
+  --page: #f9f9f7;
+  --text-primary: #0b0b0b;
+  --text-secondary: #52514e;
+  --muted: #898781;
+  --grid: #e1e0d9;
+  --baseline: #c3c2b7;
+  --border: rgba(11, 11, 11, 0.10);
+  --series-1: #2a78d6;
+  --series-2: #eb6834;
+  --good: #0ca30c;
+  --warning: #fab219;
+  --serious: #ec835a;
+  --critical: #d03b3b;
+  --radius: 10px;
+  --font: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --surface-1: #1a1a19;
+    --page: #0d0d0d;
+    --text-primary: #ffffff;
+    --text-secondary: #c3c2b7;
+    --muted: #898781;
+    --grid: #2c2c2a;
+    --baseline: #383835;
+    --border: rgba(255, 255, 255, 0.10);
+    --series-1: #3987e5;
+    --series-2: #d95926;
+  }
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --surface-1: #1a1a19;
+  --page: #0d0d0d;
+  --text-primary: #ffffff;
+  --text-secondary: #c3c2b7;
+  --muted: #898781;
+  --grid: #2c2c2a;
+  --baseline: #383835;
+  --border: rgba(255, 255, 255, 0.10);
+  --series-1: #3987e5;
+  --series-2: #d95926;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--text-primary);
+  font-family: var(--font);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+main { max-width: 1080px; margin: 0 auto; padding: 24px 20px 64px; }
+
+/* ---------------------------------------------------------------- chrome */
+
+.topbar {
+  display: flex; align-items: center; gap: 20px;
+  padding: 12px 20px;
+  background: var(--surface-1);
+  border-bottom: 1px solid var(--border);
+}
+.brand { font-weight: 650; color: var(--text-primary); text-decoration: none; }
+.topbar nav { display: flex; gap: 16px; margin-right: auto; }
+.topbar nav a { color: var(--text-secondary); text-decoration: none; }
+.topbar nav a:hover { color: var(--text-primary); }
+.clock { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
+
+.banner {
+  max-width: 1080px; margin: 16px auto 0;
+  padding: 10px 14px; border-radius: var(--radius);
+  border: 1px solid var(--border); background: var(--surface-1);
+  font-size: 14px; color: var(--text-secondary);
+}
+.banner strong { color: var(--text-primary); }
+.banner-warning { border-left: 3px solid var(--warning); }
+.banner-info { border-left: 3px solid var(--series-1); }
+.banner code {
+  background: var(--page); padding: 1px 5px; border-radius: 4px; font-size: 13px;
+}
+
+h1 { font-size: 26px; margin: 20px 0 6px; letter-spacing: -0.01em; }
+h2 { font-size: 16px; margin: 0 0 10px; }
+.lede { color: var(--text-secondary); margin: 0 0 20px; max-width: 62ch; }
+.caption { color: var(--muted); font-size: 13px; margin: 0 0 12px; max-width: 60ch; }
+.crumb { margin: 16px 0 0; font-size: 13px; }
+.crumb a { color: var(--text-secondary); text-decoration: none; }
+.muted { color: var(--muted); }
+footer {
+  max-width: 1080px; margin: 0 auto; padding: 0 20px 40px;
+  color: var(--muted); font-size: 13px;
+}
+
+/* ----------------------------------------------------------------- cards */
+
+.cards {
+  display: grid; gap: 14px;
+  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+}
+.card {
+  background: var(--surface-1);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.card header { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.card h2 { margin: 0; margin-right: auto; }
+.card h2 a { color: var(--text-primary); text-decoration: none; }
+.card h2 a:hover { text-decoration: underline; }
+
+.chip {
+  font-size: 11px; padding: 2px 8px; border-radius: 999px;
+  border: 1px solid var(--border); color: var(--text-secondary);
+  white-space: nowrap;
+}
+/* Status is never carried by colour alone -- each chip ships a glyph and a word. */
+.chip-fitted  { border-color: var(--good); color: var(--good); }
+.chip-seed    { border-color: var(--serious); color: var(--text-secondary); }
+.chip-overdue { border-color: var(--warning); color: var(--text-secondary); }
+.chip-none    { border-color: var(--border); color: var(--muted); }
+
+.eta { font-size: 28px; font-weight: 600; margin: 4px 0 2px;
+       font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.eta-none { font-size: 18px; color: var(--muted); font-weight: 500; }
+.hero { font-size: 40px; font-weight: 650; margin: 4px 0;
+        font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.window-text { margin: 0 0 10px; color: var(--text-secondary); font-size: 14px;
+               font-variant-numeric: tabular-nums; }
+
+.facts { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px 14px;
+         margin: 12px 0 10px; }
+.facts div { display: flex; justify-content: space-between; gap: 8px;
+             border-bottom: 1px solid var(--border); padding-bottom: 4px; }
+.facts dt { color: var(--muted); font-size: 12px; }
+.facts dd { margin: 0; font-size: 13px; font-variant-numeric: tabular-nums; }
+
+.basis { font-size: 12px; color: var(--muted); margin: 0; }
+
+/* ---------------------------------------------------------------- panels */
+
+.panel {
+  background: var(--surface-1); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 18px; margin: 16px 0;
+}
+.grid-2 { display: grid; gap: 16px; grid-template-columns: repeat(auto-fit, minmax(340px, 1fr)); }
+
+table.data { width: 100%; border-collapse: collapse; font-size: 14px; }
+table.data th {
+  text-align: left; font-weight: 550; font-size: 12px; color: var(--muted);
+  padding: 6px 10px 6px 0; border-bottom: 1px solid var(--baseline);
+  text-transform: uppercase; letter-spacing: 0.04em;
+}
+table.data td {
+  padding: 7px 10px 7px 0; border-bottom: 1px solid var(--border);
+  font-variant-numeric: tabular-nums;
+}
+table.data td:first-child { font-variant-numeric: normal; }
+
+.swatch {
+  display: inline-block; width: 10px; height: 10px; border-radius: 3px;
+  margin-right: 8px; vertical-align: middle;
+}
+.swatch-1 { background: var(--series-1); }
+.swatch-2 { background: var(--series-2); }
+
+.legend { list-style: none; display: flex; gap: 16px; padding: 0; margin: 0 0 8px;
+          font-size: 13px; color: var(--text-secondary); }
+
+/* ---------------------------------------------------------------- charts */
+
+.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.chart .grid { stroke: var(--grid); stroke-width: 1; }
+.chart .zero-line { stroke: var(--baseline); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .tick, .chart .cat-label, .chart .axis-title, .chart .chart-empty {
+  font-family: var(--font); font-size: 11px; fill: var(--muted);
+}
+.chart .cat-label { fill: var(--text-secondary); font-size: 12px; }
+.chart .value-label { font-family: var(--font); font-size: 11px; fill: var(--text-secondary); }
+.chart .chart-empty { font-size: 13px; }
+
+.chart .bar-series-1 { fill: var(--series-1); }
+.chart .bar-series-2 { fill: var(--series-2); }
+.chart .line-series-1 { fill: none; stroke: var(--series-1); stroke-width: 2;
+                        stroke-linejoin: round; stroke-linecap: round; }
+.chart .line-series-2 { fill: none; stroke: var(--series-2); stroke-width: 2;
+                        stroke-linejoin: round; stroke-linecap: round; }
+.chart rect:hover, .chart polyline:hover { opacity: 0.82; }
+
+.chart .marker-line { stroke: var(--text-secondary); stroke-width: 1; stroke-dasharray: 3 3; }
+.chart .marker-dot { fill: var(--series-2); stroke: var(--surface-1); stroke-width: 2; }
+
+.window-bar { width: 100%; height: auto; display: block; margin: 6px 0 4px; }
+.window-bar .track { stroke: var(--grid); stroke-width: 2; stroke-linecap: round; }
+.window-bar .window-fill { fill: var(--series-1); opacity: 0.85; }
+.window-bar .now-marker { stroke: var(--text-primary); stroke-width: 2; }
+
+@media (max-width: 640px) {
+  .facts { grid-template-columns: 1fr; }
+  main { padding: 16px 14px 48px; }
+}

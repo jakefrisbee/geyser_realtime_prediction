@@ -1,0 +1,86 @@
+{% extends "base.html" %}
+{% block title %}{{ spec.name }} — Geyser predictions{% endblock %}
+
+{% block content %}
+<p class="crumb"><a href="/">&larr; All geysers</a></p>
+<h1>{{ spec.name }}</h1>
+{% if spec.notes %}<p class="lede">{{ spec.notes }}</p>{% endif %}
+
+{% set p = view.prediction %}
+<section class="panel">
+  <h2>Current prediction</h2>
+  {% if p.point_utc %}
+    <p class="hero" data-countdown-to="{{ p.point_utc }}"><span class="eta-value">--</span></p>
+    <p class="window-text">
+      Window {{ p.window_lo_utc | park_time }}–{{ p.window_hi_utc | park_time }}
+      <span class="muted">({{ p.window_minutes | humanise }} wide)</span>
+    </p>
+    {{ window_svg | safe }}
+  {% else %}
+    <p class="hero eta-none">No prediction</p>
+  {% endif %}
+  <p class="basis">{{ p.basis }}</p>
+</section>
+
+<div class="grid-2">
+  <section class="panel">
+    <h2>Interval distribution</h2>
+    <p class="caption">Clean intervals only — {{ view.counts.clean }} of
+      {{ view.counts.clean + view.counts.suspect + view.counts.censored }} computed gaps.
+      {{ view.counts.censored }} censored by observation gaps,
+      {{ view.counts.suspect }} flagged implausible.</p>
+    {{ histogram_svg | safe }}
+  </section>
+
+  <section class="panel">
+    <h2>Survival curve</h2>
+    <p class="caption">Share of recorded intervals still running at each elapsed time.
+      The marker is where this geyser sits now. Phase 2 replaces this with a
+      Kaplan-Meier estimate that also uses the censored intervals.</p>
+    {{ survival_svg | safe }}
+  </section>
+</div>
+
+<section class="panel">
+  <h2>Prediction accuracy for {{ spec.name }}</h2>
+  {% if rows %}
+  <table class="data">
+    <thead><tr><th>Source</th><th>Scored</th><th>MAE</th><th>Median</th>
+      <th>Bias</th><th>Hit rate</th></tr></thead>
+    <tbody>
+    {% for r in rows %}
+      <tr>
+        <td><span class="swatch swatch-{{ slot_for(r.source) }}"></span>{{ label_for(r.source) }}</td>
+        <td>{{ r.n_scored }}</td>
+        <td>{{ r.mae_minutes | humanise }}</td>
+        <td>{{ r.median_ae_minutes | humanise }}</td>
+        <td>{{ '%+.1f' % r.bias_minutes }} min <span class="muted">({{ r.leans }})</span></td>
+        <td>{% if r.hit_rate is not none %}{{ '%.0f%%' % (r.hit_rate * 100) }}{% else %}--{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <p class="caption">No scorable predictions for this geyser.</p>
+  {% endif %}
+</section>
+
+<section class="panel">
+  <h2>Recent eruptions</h2>
+  <table class="data">
+    <thead><tr><th>Time (park)</th><th>Flags</th></tr></thead>
+    <tbody>
+    {% for e in recent %}
+      <tr>
+        <td>{{ e.time_utc | park_time('%b %d %H:%M') }}</td>
+        <td class="muted">
+          {%- if e.in_eruption %}in progress {% endif -%}
+          {%- if e.is_major %}major {% endif -%}
+          {%- if e.is_minor %}minor{% endif -%}
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</section>
+{% endblock %}

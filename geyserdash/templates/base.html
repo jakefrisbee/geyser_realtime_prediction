@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{% block title %}Geyser predictions{% endblock %}</title>
+<link rel="stylesheet" href="/static/app.css">
+</head>
+<body>
+<header class="topbar">
+  <a class="brand" href="/">Geyser predictions</a>
+  <nav>
+    <a href="/">Now</a>
+    <a href="/accuracy">Accuracy</a>
+  </nav>
+  <span class="clock">Park time {{ now_park }}</span>
+</header>
+
+{% if demo %}
+<div class="banner banner-warning" role="status">
+  <strong>Synthetic data.</strong> geysertimes.org is not reachable from this
+  environment, so these figures were generated for layout purposes. Nothing on
+  this page is an observation. Run
+  <code>python -m geyserdash.ingest backfill</code> once the host is allowlisted.
+</div>
+{% endif %}
+
+{% if unresolved %}
+<div class="banner banner-info" role="status">
+  <strong>{{ unresolved | length }} geyser IDs unresolved</strong>
+  ({{ unresolved | map(attribute='name') | join(', ') }}). They are recorded as
+  unknown rather than guessed — a wrong ID would silently attach one geyser's
+  eruptions to another's name. Run <code>python -m geyserdash.ingest resolve</code>
+  when the API is reachable.
+</div>
+{% endif %}
+
+<main>{% block content %}{% endblock %}</main>
+
+<footer>
+  <p>
+    Predictions use clean observed intervals conditioned on elapsed time; windows
+    tighten as time passes. Intervals spanning an observation gap are treated as
+    right-censored and excluded from fitting.
+  </p>
+</footer>
+<script src="/static/app.js"></script>
+</body>
+</html>
