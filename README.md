@@ -76,6 +76,9 @@ the accuracy backtest, and three web views.
 **`geysertimes.org` is not on this environment's network egress allowlist**, so the API
 client has never run against the live service. Consequences:
 
+- `https://geysertimes.org/api/v5/geysers` is **confirmed to respond** (verified by the
+  repo owner from outside this environment), so the `v5` base and the `geysers` path are
+  correct. The `entries`, `predictions`, and `?since=` shapes remain unverified.
 - Field names in `geyserdash/gtclient.py` are inferred from the 2014 script's usage plus
   likely modern spellings, and resolved through candidate key lists. Run
   `python -m geyserdash.gtclient probe` once access is granted to correct them from
@@ -83,6 +86,16 @@ client has never run against the live service. Consequences:
 - Four geyser IDs (Beehive, Artemisia, Great Fountain, Lion) plus Beehive's Indicator are
   recorded as `None` rather than guessed — a wrong ID would silently attach one geyser's
   eruptions to another's name. `python -m geyserdash.ingest resolve` fills them in.
+  If the host is blocked where this runs but reachable from your machine, save the
+  response of `https://geysertimes.org/api/v5/geysers` and resolve offline:
+
+  ```bash
+  python -m geyserdash.ingest resolve --file catalogue.json
+  ```
+
+  The matcher reports exact and substring matches separately and refuses to
+  auto-resolve ambiguous ones — "Beehive" is a prefix of "Beehive's Indicator" and
+  "Lion" of "Lioness", so a naive substring match would pick the wrong geyser.
 - "Fountain" is ambiguous: NPS publishes predictions for *Great Fountain*, while
   *Fountain* is a separate geyser. Great Fountain is the current default.
 - Everything shipped so far is verified against synthetic fixtures and the `demo`

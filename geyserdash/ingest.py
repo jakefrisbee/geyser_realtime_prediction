@@ -19,13 +19,15 @@ same transaction as the data and is cleared only by a real ingest.
 from __future__ import annotations
 
 import argparse
+import json
+import pathlib
 import random
 import sqlite3
 import sys
 import time
 
 from . import config, db
-from .gtclient import GeyserTimesClient, GeyserTimesError
+from .gtclient import GeyserTimesClient, GeyserTimesError, as_int
 from .intervals import Eruption, build, coverage_from_activity, quality_counts, to_rows
 
 DEMO_MARKER = "demo_data"
@@ -38,30 +40,99 @@ def is_demo(conn: sqlite3.Connection) -> bool:
 # --------------------------------------------------------------------------- resolve
 
 
-def cmd_resolve(conn: sqlite3.Connection, args: argparse.Namespace) -> int:
-    """Match unresolved geysers against the API catalogue by name."""
-    client = GeyserTimesClient(version=args.api_version)
+def _load_catalogue(args: argparse.Namespace) -> list[dict] | None:
+    """Fetch the geyser catalogue, or read it from a file saved elsewhere.
+
+    ``--file`` exists because the API is reachable from a normal machine but not
+    from every environment this runs in (an egress policy can block the host).
+    Saving the response of
+
+        https://geysertimes.org/api/v5/geysers
+
+    to a file and pointing this at it resolves the IDs with no network access.
+    """
+    if args.file:
+        try:
+            payload = json.loads(pathlib.Path(args.file).read_text())
+        except (OSError, json.JSONDecodeError) as exc:
+            print(f"error: cannot read {args.file}: {exc}", file=sys.stderr)
+            return None
+        return GeyserTimesClient.unwrap(payload, "geysers")
     try:
-        catalogue = client.geysers()
+        return GeyserTimesClient(version=args.api_version).geysers()
     except GeyserTimesError as exc:
         print(f"error: {exc}", file=sys.stderr)
+        print(
+            "\nIf the host is blocked here but reachable from your machine, save\n"
+            "  https://geysertimes.org/api/v5/geysers\n"
+            "to a file and re-run with:  ingest resolve --file catalogue.json",
+            file=sys.stderr,
+        )
+        return None
+
+
+def _name_of(entry: dict) -> str:
+    for key in ("name", "geyserName", "geyser_name", "title"):
+        value = entry.get(key)
+        if value:
+            return str(value)
+    return ""
+
+
+def _id_of(entry: dict) -> int | None:
+    for key in ("id", "geyserID", "geyser_id", "geyserId"):
+        value = as_int(entry.get(key))
+        if value is not None:
+            return value
+    return None
+
+
+def cmd_resolve(conn: sqlite3.Connection, args: argparse.Namespace) -> int:
+    """Match unresolved geysers against the API catalogue by name.
+
+    Exact name matches are reported separately from substring matches, because the
+    substring case is exactly where a wrong ID would slip in: "Fountain" is contained
+    in "Great Fountain", and picking the wrong one silently files one geyser's
+    eruptions under the other's name.
+    """
+    catalogue = _load_catalogue(args)
+    if catalogue is None:
         return 1
 
-    wanted = {g.slug: g for g in config.unresolved()}
     print(f"catalogue: {len(catalogue)} geysers\n")
-    for slug, spec in wanted.items():
-        matches = [
-            entry
-            for entry in catalogue
-            if spec.name.lower() in str(entry.get("name", "")).lower()
+    resolved: dict[str, int] = {}
+    for spec in config.unresolved():
+        target = spec.name.lower()
+        exact = [e for e in catalogue if _name_of(e).lower() == target]
+        partial = [
+            e
+            for e in catalogue
+            if target in _name_of(e).lower() and e not in exact
         ]
-        if not matches:
+
+        if len(exact) == 1 and not partial:
+            gt_id = _id_of(exact[0])
+            resolved[spec.slug] = gt_id
+            print(f"  {spec.name:<22} RESOLVED  id={gt_id}")
+            continue
+        if exact:
+            for e in exact:
+                print(f"  {spec.name:<22} exact     id={_id_of(e)}  {_name_of(e)!r}")
+        for e in partial:
+            print(f"  {spec.name:<22} partial   id={_id_of(e)}  {_name_of(e)!r}")
+        if not exact and not partial:
             print(f"  {spec.name:<22} NO MATCH -- check the catalogue's spelling")
-        for entry in matches:
-            print(f"  {spec.name:<22} candidate id={entry.get('id')} "
-                  f"name={entry.get('name')!r}")
-    print("\nFill confirmed IDs into geyserdash/config.py (gt_id=...).")
-    print("Confirm 'Fountain' vs 'Great Fountain' while you are here.")
+        if exact and partial:
+            print(f"  {'':<22} ^ ambiguous: confirm before filling in")
+
+    if resolved:
+        print("\nUnambiguous matches -- paste into geyserdash/config.py:")
+        for slug, gt_id in resolved.items():
+            print(f"    {slug:<20} gt_id={gt_id}")
+    print(
+        "\nAnything not marked RESOLVED needs a human decision; leaving gt_id=None\n"
+        "is safer than guessing. Confirm 'Fountain' vs 'Great Fountain' here."
+    )
     return 0
 
 
@@ -287,6 +358,12 @@ def main(argv: list[str] | None = None) -> int:
         if name == "demo":
             p.add_argument("--days", type=int, default=90)
             p.add_argument("--seed", type=int, default=1)
+        if name == "resolve":
+            p.add_argument(
+                "--file",
+                default=None,
+                help="read a saved /api/v5/geysers response instead of fetching",
+            )
 
     args = parser.parse_args(argv)
     conn = db.connect(args.db)
