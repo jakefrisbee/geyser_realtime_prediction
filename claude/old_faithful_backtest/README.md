@@ -7,8 +7,11 @@ against eruption records from [GeyserTimes](https://geysertimes.org).
 pip install -r requirements.txt
 python backtest.py --download      # fetch 2020-now from the API, then backtest
 python backtest.py                 # rerun on the cached download
-python backtest.py --data geysertimes_archive.tsv.gz --start 1970
+python backtest.py --download --start 1970 --end 2019   # history, about 5 min the first time
 ```
+
+`--data` also accepts a GeyserTimes archive export (.tsv/.csv, optionally .gz),
+but that path has not been tried on a real export.
 
 Useful options: `--form A|B`, `--window 25..100`, `--timed-only`,
 `--exact-only`, `--start`, `--end`. Results are printed and written to
@@ -46,3 +49,25 @@ years are in-sample**, so they flatter the formula. The "refit on past only" row
 is the fairer estimate of how this equation does on data it has not seen. Years
 before 2020 were not used for calibration but had shorter intervals, so they test
 a different regime (including whether the fixed 80-minute cutoff holds).
+
+## Results (data downloaded 2026-12-30)
+
+Mean absolute error in minutes, on predictions where the just-observed
+eruption's type or duration was recorded:
+
+| Model | 1970-1999 | 2000-2009 | 2010-2019 | 2020-2026 (in-sample) |
+|---|---|---|---|---|
+| Predictions | 35,069 | 4,201 | 25,924 | 15,242 |
+| Formula, Form B | 7.97 | 4.71 | 4.91 | 5.22 |
+| Formula, Form A | 11.69 | 5.16 | 5.27 | 5.23 |
+| Same terms, refit on past only | 4.96 | 4.91 | 4.99 | 5.21 |
+| Rolling mean by type | 5.74 | 4.98 | 5.23 | 5.79 |
+| Rolling mean, all intervals | 12.19 | 5.07 | 6.19 | 10.47 |
+
+- Form B is the better form: equal to A today, and it holds up when the baseline
+  shifts because it is centred on it.
+- The Short equation has a fixed 45.62 intercept, so it does not follow the
+  baseline. In 1970-1999 (baseline 71-86 min) it predicted 13 min too long; in
+  2010-2019, 3 min too long. In 2020-2026 the bias is 0.3 min.
+- When nothing is recorded, about 15% of 2020-2026 eruptions turn out to have been
+  Short, and error rises to 9.2 min. This is most entries since October 2026.
