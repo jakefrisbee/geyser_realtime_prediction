@@ -70,4 +70,5 @@ eruption's type or duration was recorded:
   baseline. In 1970-1999 (baseline 71-86 min) it predicted 13 min too long; in
   2010-2019, 3 min too long. In 2020-2026 the bias is 0.3 min.
 - When nothing is recorded, about 15% of 2020-2026 eruptions turn out to have been
-  Short, and error rises to 9.2 min. This is most entries since October 2026.
+  Short, and error rises to 9.2 min. Such
+  entries jumped to 43% of those scored since October 2026.
