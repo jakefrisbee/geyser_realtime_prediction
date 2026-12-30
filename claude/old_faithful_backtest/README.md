@@ -22,6 +22,7 @@ Useful options: `--form A|B`, `--window 25..100`, `--timed-only`,
 | `formula.py` | The sheet's formula, Forms A and B, with default durations |
 | `data.py` | Download, parse durations, merge duplicate reports |
 | `backtest.py` | Walk-forward backtest, benchmarks, report |
+| `compare_nps.py` | Comparison with logged National Park Service predictions |
 
 ## Method
 
@@ -72,3 +73,35 @@ eruption's type or duration was recorded:
 - When nothing is recorded, about 15% of 2020-2026 eruptions turn out to have been
   Short, and error rises to 9.2 min. Such
   entries jumped to 43% of those scored since October 2026.
+
+## Comparison with NPS predictions, 2025-2026
+
+`python compare_nps.py` (after `backtest.py --download --start 2021`).
+
+The GeyserTimes API documents only `predictions_latest`, which returns active
+predictions, not past ones. The comparison instead uses observers' notes such as
+"GT: 1231 / NPS: 1237", nearly all by one webcam observer, daytime only.
+263 eruptions have one; 238 could be compared.
+
+| Same 238 eruptions | MAE (min) | Bias | Within 10 min |
+|---|---|---|---|
+| NPS | 5.85 | +1.00 | 85.7% |
+| Formula, Form B | 5.58 | -0.29 | 85.7% |
+| Formula, Form A | 5.45 | +1.19 | 87.0% |
+| Same terms, refit on past only | 5.40 | +0.19 | 87.0% |
+| Rolling mean by type | 6.04 | +0.74 | 81.5% |
+
+This is a statistical tie: NPS minus Form B is +0.27 min, 95% interval -0.31 to
++0.78. Dropping the three largest NPS misses, which could be logging errors,
+shrinks the gap to 0.11.
+
+- 22 more eruptions had an NPS prediction (mean error 5.3 min) but none from the
+  formula, because the preceding eruptions were not all recorded.
+- NPS predicted live. The formula gets eruption records as they stand today,
+  including types some observers filled in later, sometimes from the NPS prediction.
+- 2025-2026 is inside the formula's calibration period.
+
+## Data licence
+
+Contains information from [GeyserTimes](https://geysertimes.org), which is made
+available here under the [Open Database License (ODbL)](https://opendatacommons.org/licenses/odbl/).
